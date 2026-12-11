@@ -1,18 +1,111 @@
 
-let numero1 = Number(prompt("Ingresa el primer número:"));
-let numero2 = Number(prompt("Ingresa el segundo número:"));
+const prompt = require("prompt-sync")();
 
-let suma = numero1 + numero2;
-let resta = numero1 - numero2;
-let multiplicacion = numero1 * numero2;
-let division = numero1 / numero2;
+let expresion = prompt("Ingrese la expresion matematica: ");
 
-console.log("La suma es: " + suma);
-console.log("La resta es: " + resta);
-console.log("La multiplicación es: " + multiplicacion);
+// Eliminar espacios y cambiar corchetes por parentesis
+expresion = expresion.replace(/\s/g, "");
+expresion = expresion.replace(/\[/g, "(");
+expresion = expresion.replace(/\]/g, ")");
 
-if (numero2 !== 0) {
-    console.log("La división es: " + division);
-} else {
-    console.log("No se puede dividir entre cero");
+// Separar numeros y operadores
+const tokens = expresion.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/]/g);
+
+let pos = 0;
+
+// Funcion para leer numeros y parentesis
+function factor() {
+    let signo = 1;
+
+    while (tokens[pos] === "+" || tokens[pos] === "-") {
+        if (tokens[pos] === "-") {
+            signo *= -1;
+        }
+        pos++;
+    }
+
+    let valor;
+
+    if (tokens[pos] === "(") {
+        pos++;
+        valor = sumaResta();
+
+        if (tokens[pos] !== ")") {
+            throw new Error("Falta cerrar un parentesis");
+        }
+
+        pos++;
+    } else {
+        valor = Number(tokens[pos]);
+
+        if (tokens[pos] === undefined || isNaN(valor)) {
+            throw new Error("Expresion incorrecta");
+        }
+
+        pos++;
+    }
+
+    return signo * valor;
+}
+
+// Multiplicacion y division
+function multiplicacionDivision() {
+    let resultado = factor();
+
+    while (tokens[pos] === "*" || tokens[pos] === "/") {
+        const operador = tokens[pos];
+        pos++;
+
+        const numero = factor();
+
+        if (operador === "*") {
+            resultado *= numero;
+        } else {
+            if (numero === 0) {
+                throw new Error("No se puede dividir entre cero");
+            }
+            resultado /= numero;
+        }
+    }
+
+    return resultado;
+}
+
+// Suma y resta
+function sumaResta() {
+    let resultado = multiplicacionDivision();
+
+    while (tokens[pos] === "+" || tokens[pos] === "-") {
+        const operador = tokens[pos];
+        pos++;
+
+        const numero = multiplicacionDivision();
+
+        if (operador === "+") {
+            resultado += numero;
+        } else {
+            resultado -= numero;
+        }
+    }
+
+    return resultado;
+}
+
+// Calcular y mostrar resultado
+try {
+    if (!tokens || tokens.join("") !== expresion) {
+        throw new Error("La expresion contiene caracteres invalidos");
+    }
+
+    let resultado = sumaResta();
+
+    if (pos !== tokens.length) {
+        throw new Error("Expresion matematica incorrecta");
+    }
+
+    console.log("Expresion ingresada:", expresion);
+    console.log("Resultado final:", resultado);
+
+} catch (error) {
+    console.log("Error:", error.message);
 }
